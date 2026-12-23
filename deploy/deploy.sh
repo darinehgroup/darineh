@@ -1,23 +1,27 @@
 #!/usr/bin/env bash
-# استقرار darineh.com (لندینگ گروه دارینه) روی سرور دارینه — همان دستور بقیه‌ی سرویس‌ها:
+# استقرار darineh.com (استودیو محصول دارینه) روی سرور — نسخه‌ی مستقیم بدون build.py و .dc.html:
 #
-#   ۱. خروجی ایستا همین‌جا ساخته می‌شود (python3 build.py → dist/)
-#   ۲. با rsync به سرور می‌رود (زیر .incoming-<زمان>، بیرون از پوشه‌ای که Caddy سرو می‌کند)
+#   ۱. فایل‌های ایستا (index.html، assets/، fonts/ و ...) مستقیم از پوشه‌ی منبع بررسی می‌شوند
+#   ۲. با rsync به سرور می‌روند (زیر .incoming-<زمان>، بیرون از پوشه‌ای که Caddy سرو می‌کند)
 #   ۳. روی سرور: نسخه‌ی فعلی سایت → backup/<زمان>/
 #   ۴. سایت جایگزین می‌شود (Caddy همان پوشه را سرو می‌کند؛ ری‌استارت نمی‌خواهد)
 #   ۵. آدرس عمومی چک می‌شود: باید ۲۰۰ بدهد و همان index.html تازه را
 #
 # استفاده:
-#   deploy/deploy.sh                  بیلد + استقرار کامل
-#   deploy/deploy.sh build            فقط بیلد محلی (برای تست)
+#   deploy/deploy.sh                  بررسی + استقرار کامل
+#   deploy/deploy.sh check            فقط بررسی محلی فایل‌ها و حجم (بدون ارسال)
 #   deploy/deploy.sh status           وضعیت سایت روی سرور + استقرارهای قبلی
 #   deploy/deploy.sh rollback <زمان>  بازگشت به backup/<زمان> (فهرست: status)
-#   گزینه‌ها: --skip-build (همان dist/ فعلی فرستاده می‌شود)
 #
-# متغیرها: DEPLOY_SSH_TARGET (پیش‌فرض ubuntu@94.183.176.193)، DEPLOY_REMOTE_DIR (پوشه‌ی سایت روی
-#          سرور؛ پیش‌فرض /opt/darineh/static)، KEEP_BACKUPS (پیش‌فرض ۵)، DEPLOY_SSH (دستور ssh سفارشی)
+# متغیرها:
+#   DEPLOY_SRC_DIR     پوشه‌ی فایل‌های سایت نسبت به ریشه‌ی ریپو (پیش‌فرض: خودکار — اگر index.html در
+#                      ریشه باشد «.» وگرنه «public» یا «dist»)
+#   DEPLOY_SSH_TARGET  پیش‌فرض ubuntu@94.183.176.193
+#   DEPLOY_REMOTE_DIR  پوشه‌ی سایت روی سرور (پیش‌فرض /opt/darineh/static)
+#   KEEP_BACKUPS       تعداد بکاپ‌های نگه‌داری‌شده (پیش‌فرض ۵)
+#   DEPLOY_SSH         دستور ssh سفارشی
 #
-# پیش‌نیاز: python3، rsync، ssh با کلید (بدون رمز) به سرور.
+# پیش‌نیاز: rsync، curl، ssh با کلید (بدون رمز) به سرور.
 set -euo pipefail
 
 # ---------------------------------------------------------------- پیکربندی سرویس
@@ -38,31 +42,86 @@ say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
 die()  { printf 'deploy: %s\n' "$*" >&2; exit 1; }
 
+# تشخیص خودکار پوشه‌ی منبع فایل‌های ایستا
+if [[ -n ${DEPLOY_SRC_DIR:-} ]]; then
+	src_dir=$DEPLOY_SRC_DIR
+elif [[ -s index.html ]]; then
+	src_dir="."
+elif [[ -s public/index.html ]]; then
+	src_dir="public"
+elif [[ -s dist/index.html ]]; then
+	src_dir="dist"
+else
+	src_dir="."
+fi
+src_dir=${src_dir%/}
+
+# محاسبه‌ی SHA-256 سازگار با macOS و Linux/WSL
+sha256_stdin() {
+	if command -v shasum >/dev/null 2>&1; then
+		shasum -a 256 | cut -d' ' -f1
+	elif command -v sha256sum >/dev/null 2>&1; then
+		sha256sum | cut -d' ' -f1
+	else
+		die "نه shasum نصب است و نه sha256sum"
+	fi
+}
+
 # یک اتصال SSH برای همه‌ی دستورها
 ssh_cmd=${DEPLOY_SSH:-ssh -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=60 -o ServerAliveCountMax=20 -o TCPKeepAlive=yes}
 remote() { $ssh_cmd "$target" "$@"; }
-rsync_to() { rsync -az --delete --partial --exclude .DS_Store -e "$ssh_cmd" "$@"; }
 
-action=deploy; do_build=1; rb_ts=
+# فایل‌ها و پوشه‌های توسعه‌ای که هرگز نباید وارد پوشه‌ی عمومی Caddy شوند
+RSYNC_EXCLUDES=(
+	--exclude .DS_Store
+	--exclude .git/
+	--exclude .github/
+	--exclude .gitignore
+	--exclude .vscode/
+	--exclude .idea/
+	--exclude deploy/
+	--exclude dist/
+	--exclude node_modules/
+	--exclude '*.dc.html'
+	--exclude 'build.py'
+	--exclude 'README.md'
+	--exclude 'LICENSE'
+	--exclude '.env'
+	--exclude '.env.*'
+	--exclude branding/
+	--exclude 'blog/posts/'
+	--exclude 'blog/build_blog.py'
+)
+
+rsync_to() {
+	if [[ $src_dir == "." ]]; then
+		rsync -az --delete --partial "${RSYNC_EXCLUDES[@]}" -e "$ssh_cmd" "$@"
+	else
+		rsync -az --delete --partial --exclude .DS_Store --exclude .git/ -e "$ssh_cmd" "$@"
+	fi
+}
+
+action=deploy; rb_ts=
 for arg in "$@"; do
 	case $arg in
-	build|status|releases) action=$arg ;;
+	check|status|releases) action=$arg ;;
 	rollback) action=rollback ;;
-	--skip-build) do_build=0 ;;
-	--frontend-only) ;; # این سرویس فقط فرانت است؛ برای یکدستی با بقیه پذیرفته می‌شود
-	-h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+	build|--skip-build|--frontend-only) ;; # برای سازگاری با دستورهای قبلی پذیرفته می‌شود
+	-h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 	*)
 		if [[ $action == rollback && -z $rb_ts ]]; then rb_ts=$arg; else die "آرگومان ناشناخته: $arg (راهنما: --help)"; fi
 		;;
 	esac
 done
 
-build_site() {
-	say "بیلد سایت (python3 build.py)"
-	python3 build.py >/dev/null
-	rm -f dist/.DS_Store
-	[[ -s dist/index.html ]] || die "dist/index.html ساخته نشد"
-	note "dist  ($(du -sh dist | cut -f1 | tr -d ' '))"
+check_site() {
+	say "بررسی فایل‌های سایت ($src_dir/)"
+	[[ -d $src_dir ]] || die "پوشه‌ی منبع ($src_dir) وجود ندارد"
+	[[ -s "$src_dir/index.html" ]] || die "$src_dir/index.html پیدا نشد یا خالی است"
+	if grep -qi 'name="robots"[^>]*noindex' "$src_dir/index.html"; then
+		note "یادآوری: تگ noindex هنوز داخل $src_dir/index.html فعال است."
+	fi
+	note "index.html آماده است (منبع: $src_dir/)"
 }
 
 # health_check [sha]: آدرس عمومی باید ۲۰۰ بدهد؛ با sha، باید همان index.html را هم بدهد.
@@ -72,7 +131,7 @@ health_check() {
 	[[ $code == 200 ]] || { echo "deploy: $HEALTH_URL جواب $code داد (انتظار: 200)" >&2; return 1; }
 	note "$HEALTH_URL -> $code"
 	[[ -n ${1:-} ]] || return 0
-	served=$(curl -s --max-time 20 "$HEALTH_URL" | shasum -a 256 | cut -d' ' -f1)
+	served=$(curl -s --max-time 20 "$HEALTH_URL" | sha256_stdin)
 	[[ $served == "$1" ]] || { echo "deploy: $HEALTH_URL هنوز index.html تازه را نمی‌دهد" >&2; return 1; }
 	note "همان index.html تازه سرو می‌شود"
 }
@@ -84,9 +143,15 @@ status|releases)
 		&& echo && echo '--- backup ها ---' && (ls -1 '$state_dir/backup' 2>/dev/null | tail -n 10 || echo '-')"
 	health_check
 	exit 0 ;;
-build)
-	build_site
-	say "خروجی در $root/dist"; exit 0 ;;
+check)
+	check_site
+	say "فایل‌هایی که به سرور ارسال می‌شوند (dry-run):"
+	if [[ $src_dir == "." ]]; then
+		rsync -avn --delete "${RSYNC_EXCLUDES[@]}" "./" "/tmp/_darineh_preview/" | sed -n '2,$p' | head -n 30
+	else
+		rsync -avn --delete --exclude .DS_Store --exclude .git/ "$src_dir/" "/tmp/_darineh_preview/" | sed -n '2,$p' | head -n 30
+	fi
+	exit 0 ;;
 rollback)
 	[[ -n $rb_ts ]] || die "زمانِ backup لازم است: deploy/deploy.sh rollback <زمان>  (فهرست: status)"
 	say "بازگشت $SERVICE به backup/$rb_ts روی $target"
@@ -110,17 +175,12 @@ fi
 say "استقرار $SERVICE ($branch @ $sha) روی $target:$remote_dir — نسخه $ts"
 remote "test -d '$remote_dir'" || die "پوشه‌ی $remote_dir روی سرور نیست"
 
-if [[ $do_build == 1 ]]; then
-	build_site
-else
-	say "بیلد رد شد (--skip-build)؛ همان dist/ فرستاده می‌شود"
-	[[ -s dist/index.html ]] || die "dist/index.html نیست"
-fi
-index_sha=$(shasum -a 256 dist/index.html | cut -d' ' -f1)
+check_site
+index_sha=$(sha256_stdin < "$src_dir/index.html")
 
 say "ارسال به سرور ($state_dir/.incoming-$ts)"
 remote "mkdir -p '$state_dir/.incoming-$ts' '$state_dir/backup'"
-rsync_to dist/ "$target:$state_dir/.incoming-$ts/"
+rsync_to "$src_dir/" "$target:$state_dir/.incoming-$ts/"
 
 say "روی سرور: backup و جایگزینی سایت"
 remote "set -e; cd '$state_dir'
