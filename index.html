@@ -399,7 +399,8 @@
       width: 44px;
       height: 44px;
       flex: 0 0 auto;
-      border: 1px solid var(--edge);
+      border: 1px solid var(--icon-line);
+      border-radius: 10px;
       background: #FFFFFF;
       padding: 6px;
       display: flex;
@@ -411,8 +412,6 @@
     .app-icon-frame.full-bleed {
       padding: 0;
       background: transparent;
-      border-radius: 10px;
-      border-color: var(--icon-line);
     }
     .app-icon-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .app-icon-frame.full-bleed img { object-fit: cover; }
@@ -744,6 +743,18 @@
         desc: "تبدیل ایده یا نقاشی دانش‌آموز به ربات و پروژهٔ مهندسی واقعی شامل مدل سه‌بعدی، مدار ایمن بدون لحیم‌کاری، پرینت سه‌بعدی و جعبهٔ اختصاصی.",
         specs: ["AI Pipeline", "3D Print", "ESP32"],
         url: "https://royasakht.ir"
+      },
+      {
+        code: "MOD-04",
+        name: "جیب‌بان",
+        category: "مدیریت مالی شخصی",
+        status: "READY",
+        isDev: false,
+        icon: "assets/jibban-mark.png",
+        fullBleedIcon: false,
+        desc: "اپلیکیشن مدیریت مالی شخصی و خانوادگی با کارکرد صددرصد آفلاین روی دیتابیس رمزشده SQLCipher، پشتیبانی از تومان، طلا و تتر و دستیار تحلیل هوشمند.",
+        specs: ["Android", "SQLCipher", "E2E Backup"],
+        url: "/jibban"
       }
     ];
 
