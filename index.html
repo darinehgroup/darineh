@@ -40,6 +40,17 @@
   }
   </script>
 
+  <!-- تم پیش از رندر تعیین می‌شود: انتخاب کاربر، وگرنه تنظیم سیستم -->
+  <script id="theme-init">
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("theme"); } catch (e) {}
+      var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.querySelector('meta[name="theme-color"]').content = dark ? "#11110F" : "#E8E7E3";
+    })();
+  </script>
+
   <style>
     @font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
     @font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
@@ -58,6 +69,34 @@
       --line-dark: #B5B3A6;
       --signal: #FF4D00;
       --ok: #008A45;
+      --edge: #141413;
+      --raise: #FFFFFF;
+      --body: #3E3D3A;
+      --panel-alt: #ECEAE3;
+      --dot: rgba(20, 20, 19, 0.08);
+      --hatch: rgba(20, 20, 19, 0.035);
+      --icon-line: rgba(20, 20, 19, 0.25);
+      color-scheme: light;
+    }
+    :root[data-theme="dark"] {
+      --bg: #11110F;
+      --panel: #1B1B19;
+      --panel-dim: #232320;
+      --panel-bar: #262623;
+      --ink: #F0EFEA;
+      --muted: #A5A39A;
+      --line: #35342F;
+      --line-dark: #3B3A35;
+      --signal: #FF5E1A;
+      --ok: #41C983;
+      --edge: #504F48;
+      --raise: #282825;
+      --body: #CBC9C1;
+      --panel-alt: #1F1F1C;
+      --dot: rgba(255, 255, 255, 0.055);
+      --hatch: rgba(255, 255, 255, 0.03);
+      --icon-line: rgba(255, 255, 255, 0.24);
+      color-scheme: dark;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -72,7 +111,7 @@
       font-family: 'Vazirmatn', system-ui, sans-serif;
       font-size: 0.9375rem;
       line-height: 1.8;
-      background-image: radial-gradient(rgba(20, 20, 19, 0.08) 1px, transparent 1px);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
       background-size: 16px 16px;
     }
     a { color: inherit; text-decoration: none; }
@@ -92,8 +131,8 @@
       max-width: 1060px;
       margin: clamp(16px, 3vw, 36px) auto;
       background: var(--panel);
-      border: 1.5px solid var(--ink);
-      box-shadow: 6px 6px 0 rgba(20, 20, 19, 0.08);
+      border: 1.5px solid var(--edge);
+      box-shadow: 6px 6px 0 var(--dot);
     }
 
     /* 1. Top Hardware Strip */
@@ -103,7 +142,7 @@
       justify-content: space-between;
       gap: 16px;
       padding: 12px 22px;
-      border-bottom: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--edge);
       background: var(--panel-bar);
       font-size: 0.75rem;
     }
@@ -137,34 +176,62 @@
       box-shadow: 0 0 8px rgba(255, 77, 0, 0.55);
     }
 
+    .brand-unit { color: var(--muted); font-weight: 500; }
+    .strip-end { display: flex; align-items: center; gap: 14px; }
+    .theme-btn {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      margin-block: -4px;
+      padding: 0;
+      border: 1.5px solid var(--edge);
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    /* هنگام تعویض تم، همهٔ رنگ‌ها یک‌جا عوض شوند */
+    .theme-switching, .theme-switching * { transition: none !important; }
+    .theme-btn:hover { background: var(--raise); }
+    .theme-btn .i-sun, [data-theme="dark"] .theme-btn .i-moon { display: none; }
+    [data-theme="dark"] .theme-btn .i-sun { display: block; }
+
     /* 2. Hero */
     .hero {
       display: grid;
       grid-template-columns: 1.6fr 0.85fr;
-      border-bottom: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--edge);
     }
-    .hero-main {
-      padding: clamp(36px, 5.5vw, 56px) clamp(24px, 4vw, 36px);
+    .hero-main { display: flex; flex-direction: column; min-width: 0; }
+    .hero-copy {
+      flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
+      padding: clamp(36px, 5.5vw, 60px) clamp(24px, 4vw, 40px);
     }
     .hero-main h1 {
       margin: 0;
-      font-size: clamp(1.85rem, 4vw, 2.85rem);
+      font-size: clamp(2.3rem, 6.2vw, 4rem);
       font-weight: 800;
       line-height: 1.3;
-      letter-spacing: -0.02em;
     }
-    .hero-main h1 span {
+    .hero-main h1 span { display: block; }
+    .hero-copy p {
+      margin: 18px 0 0;
+      color: var(--body);
+      font-size: 1.0625rem;
+      line-height: 1.95;
+      max-width: 30em;
+      text-wrap: pretty;
+    }
+    .hero-copy .hero-sub {
+      margin-top: 10px;
       color: var(--muted);
+      font-size: clamp(1.25rem, 2.9vw, 1.75rem);
       font-weight: 700;
-    }
-    .hero-main p {
-      margin: 16px 0 0;
-      color: var(--muted);
-      font-size: 0.975rem;
-      max-width: 520px;
+      line-height: 1.5;
     }
     .hero-actions {
       display: flex;
@@ -182,20 +249,20 @@
       padding: 11px 18px;
       background: var(--signal);
       color: #FFFFFF;
-      border: 1.5px solid var(--ink);
+      border: 1.5px solid var(--edge);
       font-weight: 700;
       font-size: 0.875rem;
       cursor: pointer;
       transition: transform 100ms ease, box-shadow 100ms ease;
-      box-shadow: 3px 3px 0 var(--ink);
+      box-shadow: 3px 3px 0 var(--edge);
     }
     .tactile-btn:hover {
       transform: translate(-1px, -1px);
-      box-shadow: 4px 4px 0 var(--ink);
+      box-shadow: 4px 4px 0 var(--edge);
     }
     .tactile-btn:active {
       transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0 var(--ink);
+      box-shadow: 1px 1px 0 var(--edge);
     }
     .ghost-btn {
       display: inline-flex;
@@ -204,19 +271,19 @@
       padding: 11px 18px;
       background: transparent;
       color: var(--ink);
-      border: 1.5px solid var(--ink);
+      border: 1.5px solid var(--edge);
       font-weight: 700;
       font-size: 0.875rem;
       transition: background 140ms ease;
     }
-    .ghost-btn:hover { background: #FFFFFF; }
+    .ghost-btn:hover { background: var(--raise); }
 
     /* Dark Anodized Emblem Bay */
     .hero-bay {
       position: relative;
       background: #141413;
       color: #F2F1ED;
-      border-inline-start: 1.5px solid var(--ink);
+      border-inline-start: 1.5px solid var(--edge);
       padding: 24px;
       display: flex;
       flex-direction: column;
@@ -281,7 +348,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1px;
       background: var(--line-dark);
-      border-bottom: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--edge);
     }
     .mod {
       display: flex;
@@ -290,19 +357,19 @@
       background: var(--panel);
       transition: background 140ms ease;
     }
-    .mod:hover { background: #FFFFFF; }
+    .mod:hover { background: var(--raise); }
 
     .mod-empty {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: 24px;
-      background: repeating-linear-gradient(
+      background: var(--panel) repeating-linear-gradient(
         -45deg,
-        var(--panel),
-        var(--panel) 8px,
-        rgba(20, 20, 19, 0.025) 8px,
-        rgba(20, 20, 19, 0.025) 16px
+        transparent,
+        transparent 8px,
+        var(--hatch) 8px,
+        var(--hatch) 16px
       );
       color: var(--muted);
     }
@@ -316,7 +383,7 @@
     }
     .mod-code {
       padding: 2px 7px;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--edge);
       font-size: 0.6875rem;
       font-weight: 700;
     }
@@ -346,7 +413,7 @@
       width: 44px;
       height: 44px;
       flex: 0 0 auto;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--edge);
       background: #FFFFFF;
       padding: 6px;
       display: flex;
@@ -359,7 +426,7 @@
       padding: 0;
       background: transparent;
       border-radius: 10px;
-      border-color: rgba(20, 20, 19, 0.25);
+      border-color: var(--icon-line);
     }
     .app-icon-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .app-icon-frame.full-bleed img { object-fit: cover; }
@@ -367,13 +434,12 @@
 
     .mod h2 { margin: 0; font-size: 1.3rem; font-weight: 800; line-height: 1.3; }
     .mod-cat { font-size: 0.8125rem; color: var(--muted); }
-    .mod p { margin: 16px 0 0; font-size: 0.875rem; color: #3E3D3A; }
+    .mod p { flex: 1 0 auto; margin: 16px 0 0; font-size: 0.875rem; color: var(--body); }
     .mod-specs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
     .mod-specs span { padding: 2px 8px; background: var(--panel-dim); font-size: 0.75rem; font-weight: 500; }
     .mod-foot {
-      margin-top: auto;
-      padding-top: 16px;
       margin-top: 22px;
+      padding-top: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -384,7 +450,7 @@
     .mod:hover .mod-foot { color: var(--signal); }
 
     /* 4. Engineering Log */
-    .log-list { border-bottom: 1.5px solid var(--ink); }
+    .log-list { border-bottom: 1.5px solid var(--edge); }
     .log-row {
       display: grid;
       grid-template-columns: 100px 110px 1fr 32px;
@@ -395,7 +461,7 @@
       transition: background 120ms ease;
     }
     .log-row:last-child { border-bottom: 0; }
-    .log-row:hover { background: #FFFFFF; }
+    .log-row:hover { background: var(--raise); }
     .log-date { font-size: 0.75rem; color: var(--muted); }
     .log-tag {
       display: inline-block;
@@ -421,21 +487,21 @@
       align-items: center;
       justify-content: space-between;
       padding: 12px 24px;
-      background: rgba(20, 20, 19, 0.03);
+      background: var(--hatch);
       border-top: 1px solid var(--line-dark);
       font-size: 0.8125rem;
       font-weight: 700;
       color: var(--ink);
       transition: background 140ms ease, color 140ms ease;
     }
-    .log-more:hover { background: #FFFFFF; color: var(--signal); }
+    .log-more:hover { background: var(--raise); color: var(--signal); }
 
     /* 5. Compliance Strip */
     .compliance-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      border-bottom: 1.5px solid var(--ink);
-      background: #ECEAE3;
+      border-bottom: 1.5px solid var(--edge);
+      background: var(--panel-alt);
     }
     .cert-slot {
       padding: 18px 20px;
@@ -450,7 +516,7 @@
       height: 54px;
       flex: 0 0 auto;
       border: 1px solid var(--line-dark);
-      background: #FFFFFF;
+      background: var(--raise);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -465,8 +531,8 @@
         -45deg,
         transparent,
         transparent 5px,
-        rgba(20, 20, 19, 0.04) 5px,
-        rgba(20, 20, 19, 0.04) 10px
+        var(--hatch) 5px,
+        var(--hatch) 10px
       );
       border-style: dashed;
     }
@@ -500,6 +566,17 @@
       .log-date, .log-tag { display: none; }
       .mod-empty { display: none; }
     }
+    @media (max-width: 480px) {
+      .brand-unit { display: none; }
+      .hero-actions > a { width: 100%; justify-content: center; white-space: nowrap; }
+      .hero-actions > .tactile-btn { justify-content: space-between; gap: 10px; padding-inline: 13px; }
+      .tactile-btn .mono { font-size: 0.8125rem; letter-spacing: 0; }
+    }
+    @media (max-width: 359px) {
+      .hero-main h1 { font-size: 2.05rem; }
+      .tactile-btn .mono { display: none; }
+      .hero-actions > .tactile-btn { justify-content: center; }
+    }
   </style>
 </head>
 <body>
@@ -509,7 +586,7 @@
       <a href="#" class="brand">
         <svg viewBox="0 0 100 96.76" width="22" height="21" fill="currentColor" aria-hidden="true"><path d="M94.47 47.33Q95.99 47.52 97.04 48.38Q98.09 49.24 98.47 50.19Q98.85 51.15 98.85 52.67Q98.85 54.2 90.94 73.57Q83.02 92.94 81.3 94.47Q79.58 95.99 77.48 96.37Q75.38 96.76 73.47 96.09Q71.56 95.42 64.6 91.98Q57.63 88.55 55.82 87.6Q54.01 86.64 53.15 85.59Q52.29 84.54 52.19 83.11Q52.1 81.68 52.48 79.39Q52.86 77.1 54.01 73.66Q55.15 70.23 56.58 67.46Q58.02 64.69 58.87 63.45Q59.73 62.21 62.31 59.73Q64.89 57.25 67.27 55.63Q69.66 54.01 73.66 52.19Q77.67 50.38 81.97 49.24Q86.26 48.09 89.5 47.71Q92.75 47.33 92.84 47.23Z"/><path d="M10.11 47.9Q14.89 48.66 20.32 50.38Q25.76 52.1 28.91 53.82Q32.06 55.53 34.83 57.82Q37.6 60.11 39.31 62.4Q41.03 64.69 42.84 68.42Q44.66 72.14 45.8 76.62Q46.95 81.11 46.95 82.44Q46.95 83.78 46.37 84.83Q45.8 85.88 41.98 88.07Q38.17 90.27 31.68 93.42Q25.19 96.56 22.9 96.56Q20.61 96.56 19.18 95.71Q17.75 94.85 16.7 93.32Q15.65 91.79 8.49 73.66Q1.34 55.53 1.34 52.67Q1.34 49.81 2.1 48.95Q2.86 48.09 4.01 47.71Q5.15 47.33 5.25 47.23Z"/><path d="M56.68 0Q58.4 0 60.31 0.86Q62.21 1.72 79.01 15.17Q95.8 28.63 97.14 30.06Q98.47 31.49 99.14 33.11Q99.81 34.73 99.9 36.35Q100 37.98 99.24 39.69Q98.47 41.41 97.42 42.08Q96.37 42.75 95.13 42.94Q93.89 43.13 84.64 43.03Q75.38 42.94 71.95 42.08Q68.51 41.22 65.27 39.22Q62.02 37.21 60.02 35.11Q58.02 33.02 56.87 30.73Q55.73 28.44 54.29 23.38Q52.86 18.32 52.29 10.69Q51.72 3.05 52.67 1.81Q53.63 0.57 54.2 0.38Q54.77 0.19 54.87 0.1Z"/><path d="M42.65 0Q44.47 0 45.42 0.57Q46.37 1.15 46.95 2.19Q47.52 3.24 47.52 5.82Q47.52 8.4 46.95 13.17Q46.37 17.94 45.23 22.61Q44.08 27.29 42.37 30.44Q40.65 33.59 39.5 35.02Q38.36 36.45 35.4 38.45Q32.44 40.46 29.2 41.6Q25.95 42.75 15.55 42.94Q5.15 43.13 3.63 42.65Q2.1 42.18 1.43 41.51Q0.76 40.84 0.38 39.89Q0 38.93 0 37.12Q0 35.31 0.76 33.4Q1.53 31.49 3.05 29.77Q4.58 28.05 19.27 16.03Q33.97 4.01 37.31 2.1Q40.65 0.19 40.74 0.1Z"/></svg>
         <span>دارینه</span>
-        <span class="mono" style="color:var(--muted);font-weight:500">UNIT-00 // STUDIO</span>
+        <span class="mono brand-unit">UNIT-00 // STUDIO</span>
       </a>
       <nav class="top-nav" aria-label="ناوبری">
         <a href="#products">محصولات</a>
@@ -517,22 +594,31 @@
         <a href="#compliance">مجوزها</a>
         <a href="mailto:info@darineh.com">تماس</a>
       </nav>
-      <span class="led-wrap mono"><span class="led"></span>ONLINE</span>
+      <div class="strip-end">
+        <button type="button" class="theme-btn" id="theme-btn" aria-label="حالت تاریک" aria-pressed="false">
+          <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>
+        </button>
+        <span class="led-wrap mono"><span class="led"></span>ONLINE</span>
+      </div>
     </header>
 
     <!-- HERO -->
     <section class="hero">
       <div class="hero-main">
-        <h1>استودیو ساخت محصولات مستقل.<br><span>از ایدهٔ خام تا عرضهٔ واقعی.</span></h1>
+        <div class="hero-copy">
+        <h1><span>استودیو ساخت</span> <span>محصولات مستقل.</span></h1>
+        <p class="hero-sub">از ایدهٔ خام تا عرضهٔ واقعی.</p>
         <p>
           در دارینه، نرم‌افزارها و ابزارهای سخت‌افزاری مستقل طراحی و مهندسی می‌کنیم؛ هر محصول با نام، دامنه و مسیر خودش وارد بازار می‌شود.
         </p>
         <div class="hero-actions">
           <a href="mailto:info@darineh.com" class="tactile-btn">
             <span>ارتباط مستقیم با استودیو</span>
-            <span class="mono">info@darineh.com ↗</span>
+            <span class="mono">info@darineh.com</span>
           </a>
           <a href="#products" class="ghost-btn">مشاهده محصولات ↓</a>
+        </div>
         </div>
       </div>
 
@@ -612,21 +698,45 @@
   <!-- لیست خودکار مقالات ساخته‌شده توسط blog/build_blog.py -->
   <script src="blog/posts.js"></script>
   <script>
+    // تغییر تم؛ تا وقتی کاربر انتخابی نکرده، از تنظیم سیستم پیروی می‌شود
+    const themeBtn = document.getElementById("theme-btn");
+    const systemDark = matchMedia("(prefers-color-scheme: dark)");
+    function setTheme(dark) {
+      const root = document.documentElement;
+      root.classList.add("theme-switching");
+      root.dataset.theme = dark ? "dark" : "light";
+      getComputedStyle(root).color; // اعمال فوری استایل‌ها
+      setTimeout(() => root.classList.remove("theme-switching"), 50);
+      document.querySelector('meta[name="theme-color"]').content = dark ? "#11110F" : "#E8E7E3";
+      themeBtn.setAttribute("aria-pressed", String(dark));
+    }
+    setTheme(document.documentElement.dataset.theme === "dark");
+    themeBtn.addEventListener("click", () => {
+      const dark = document.documentElement.dataset.theme !== "dark";
+      setTheme(dark);
+      try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) {}
+    });
+    systemDark.addEventListener("change", e => {
+      let saved = null;
+      try { saved = localStorage.getItem("theme"); } catch (err) {}
+      if (!saved) setTheme(e.matches);
+    });
+
     // =========================================================================
     // 1. محصولات فعال — برای افزودن محصول جدید فقط یک آبجکت اضافه کنید
     // =========================================================================
     const PRODUCTS = [
       {
         code: "MOD-01",
-        name: "رویاساخت",
-        category: "فناوری آموزشی و ساخت سخت‌افزار",
+        name: "زُرن",
+        category: "پژوهش و معاملات الگوریتمی بورس",
         status: "READY",
         isDev: false,
-        icon: "assets/royasakht-mark.png",
+        icon: "assets/zorn-icon.png",
         fullBleedIcon: true,
-        desc: "تبدیل ایده یا نقاشی دانش‌آموز به ربات و پروژهٔ مهندسی واقعی شامل مدل سه‌بعدی، مدار ایمن بدون لحیم‌کاری، پرینت سه‌بعدی و جعبهٔ اختصاصی.",
-        specs: ["AI Pipeline", "3D Print", "ESP32"],
-        url: "https://royasakht.ir"
+        desc: "آزمایشگاه و ویترین الگوریتم‌های معاملاتی بورس ایران شامل رادار زندهٔ بازار، بک‌تست روی دادهٔ واقعی، اجرا با تأیید کاربر و اتصال به هوش مصنوعی دلخواه.",
+        specs: ["Quant Lab", "MCP", "Browser Extension"],
+        url: "https://zorn.ir"
       },
       {
         code: "MOD-02",
@@ -642,15 +752,15 @@
       },
       {
         code: "MOD-03",
-        name: "زُرن",
-        category: "پژوهش و معاملات الگوریتمی بورس",
+        name: "رویاساخت",
+        category: "فناوری آموزشی و ساخت سخت‌افزار",
         status: "READY",
         isDev: false,
-        icon: "assets/zorn-icon.png",
+        icon: "assets/royasakht-mark.png",
         fullBleedIcon: true,
-        desc: "آزمایشگاه و ویترین الگوریتم‌های معاملاتی بورس ایران شامل رادار زندهٔ بازار، بک‌تست روی دادهٔ واقعی، اشتراک سیگنال الگوریتم‌ها، اجرا با تأیید خود کاربر از طریق افزونهٔ مرورگر و اتصال به هوش مصنوعی دلخواه.",
-        specs: ["Quant Lab", "MCP", "Browser Extension"],
-        url: "https://zorn.ir"
+        desc: "تبدیل ایده یا نقاشی دانش‌آموز به ربات و پروژهٔ مهندسی واقعی شامل مدل سه‌بعدی، مدار ایمن بدون لحیم‌کاری، پرینت سه‌بعدی و جعبهٔ اختصاصی.",
+        specs: ["AI Pipeline", "3D Print", "ESP32"],
+        url: "https://royasakht.ir"
       }
     ];
 
