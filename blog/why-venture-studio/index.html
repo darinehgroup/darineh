@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@
     (function () {
       var saved = null;
       try { saved = localStorage.getItem("theme"); } catch (e) {}
-      var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      var dark = saved !== "light";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
     })();
   </script>

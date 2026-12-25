@@ -31,12 +31,12 @@ SVG_WORDMARK = (
     '</svg>'
 )
 
-# تم ذخیره‌شده در صفحهٔ اصلی (یا تنظیم سیستم) پیش از رندر اعمال می‌شود
+# تم پیش از رندر اعمال می‌شود: پیش‌فرض تاریک، مگر کاربر در صفحهٔ اصلی روشن را انتخاب کرده باشد
 THEME_INIT = """<script>
     (function () {
       var saved = null;
       try { saved = localStorage.getItem("theme"); } catch (e) {}
-      var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      var dark = saved !== "light";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
     })();
   </script>"""
@@ -51,7 +51,7 @@ def fa_digits(value: str) -> str:
 def render_shell(*, title: str, description: str, root: str, back_href: str, back_label: str, main: str, foot_links: str) -> str:
     """قاب مشترک همهٔ صفحات یادداشت‌ها: سربرگ، ستون محتوا و پانویس."""
     return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
